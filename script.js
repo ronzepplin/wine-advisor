@@ -11,7 +11,7 @@
 // ==========================================
 
 const WEBHOOK_URL =
-    "http://localhost:5678/webhook/32f14e80-a613-42a0-960e-db2fe5c30377/chat";
+    "https://unfeeling-ripening-dawdler.ngrok-free.dev/webhook/32f14e80-a613-42a0-960e-db2fe5c30377/chat";
 
 const STORAGE_KEY = "weinberater_session_id";
 
@@ -23,6 +23,8 @@ const STORAGE_KEY = "weinberater_session_id";
 const messageInput = document.getElementById("messageInput");
 const sendButton = document.getElementById("sendButton");
 const messagesContainer = document.getElementById("messages");
+const micButton = document.getElementById("micButton");
+const voiceStatus = document.getElementById("voiceStatus");
 
 const newChatButton = document.getElementById("newChatButton");
 
@@ -39,6 +41,230 @@ const expandChatButton = document.getElementById("expandChatButton");
 const minimizeChatButton = document.getElementById("minimizeChatButton");
 
 let isSending = false;
+
+
+// Browser-native on-device speech recognition (no API key or speech backend).
+const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
+
+let speechRecognition = null;
+let isListening = false;
+let isPreparingVoice = false;
+let voiceInputPrefix = "";
+let voiceRecognitionFailed = false;
+
+function setVoiceStatus(message) {
+
+    if (!voiceStatus) return;
+
+    voiceStatus.textContent = message;
+    voiceStatus.hidden = !message;
+
+}
+
+
+function setListeningState(listening) {
+
+    isListening = listening;
+
+    if (!micButton) return;
+
+    micButton.classList.toggle("is-listening", listening);
+    micButton.setAttribute("aria-pressed", String(listening));
+    micButton.title = listening
+        ? "Spracheingabe beenden"
+        : "Spracheingabe starten";
+    micButton.setAttribute(
+        "aria-label",
+        listening ? "Spracheingabe beenden" : "Spracheingabe starten"
+    );
+
+}
+
+
+function initializeVoiceInput() {
+
+    if (!micButton) return;
+
+    if (!SpeechRecognition) {
+
+        micButton.disabled = true;
+        micButton.title = "Spracheingabe wird von diesem Browser nicht unterstützt";
+        micButton.setAttribute(
+            "aria-label",
+            "Spracheingabe wird von diesem Browser nicht unterstützt"
+        );
+        setVoiceStatus(
+            "Spracheingabe wird von diesem Browser nicht unterstützt. Bitte nutze die Texteingabe."
+        );
+        return;
+
+    }
+
+    speechRecognition = new SpeechRecognition();
+    speechRecognition.lang = "de-DE";
+    // Keep listening across pauses; the customer stops capture with the mic button.
+    speechRecognition.continuous = true;
+    speechRecognition.interimResults = true;
+    speechRecognition.maxAlternatives = 1;
+
+    // Do not silently fall back to a remote speech service: local processing
+    // is a requirement for this voice option.
+    if (!("processLocally" in speechRecognition)) {
+        speechRecognition = null;
+        micButton.disabled = true;
+        micButton.title = "Dieser Browser unterstützt keine lokale Spracherkennung";
+        micButton.setAttribute(
+            "aria-label",
+            "Dieser Browser unterstützt keine lokale Spracherkennung"
+        );
+        setVoiceStatus(
+            "Lokale Spracherkennung wird von diesem Browser nicht unterstützt. Bitte nutze die Texteingabe."
+        );
+        return;
+    }
+
+    speechRecognition.processLocally = true;
+
+    speechRecognition.onstart = () => {
+
+        voiceRecognitionFailed = false;
+        setListeningState(true);
+        setVoiceStatus("Ich höre zu … Sprich jetzt deine Nachricht.");
+
+    };
+
+    speechRecognition.onresult = event => {
+
+        let transcript = "";
+
+        for (let index = 0; index < event.results.length; index += 1) {
+            transcript += event.results[index][0].transcript;
+        }
+
+        messageInput.value = [voiceInputPrefix, transcript.trim()]
+            .filter(Boolean)
+            .join(" ");
+
+    };
+
+    speechRecognition.onerror = event => {
+
+        const messages = {
+            "not-allowed": "Mikrofonzugriff verweigert. Erlaube den Zugriff in den Browser-Einstellungen.",
+            "service-not-allowed": "Das deutsche Offline-Sprachpaket fehlt oder der Browser blockiert lokale Spracherkennung. Tippe erneut auf das Mikrofon, um die Einrichtung zu versuchen.",
+            "language-not-supported": "Das deutsche Offline-Sprachpaket ist in deinem Browser nicht verfügbar.",
+            "no-speech": "Ich habe nichts gehört. Tippe auf das Mikrofon und versuche es erneut.",
+            "audio-capture": "Kein Mikrofon gefunden. Prüfe die Audio-Einstellungen deines Geräts.",
+            "network": "Der Spracherkennungsdienst ist nicht erreichbar. Prüfe deine Verbindung."
+        };
+
+        voiceRecognitionFailed = true;
+        setVoiceStatus(
+            messages[event.error] || "Die Spracheingabe ist fehlgeschlagen. Bitte versuche es erneut."
+        );
+
+    };
+
+    speechRecognition.onend = () => {
+
+        setListeningState(false);
+
+        if (voiceRecognitionFailed) return;
+
+        if (messageInput.value.trim()) {
+            setVoiceStatus("Text erkannt. Prüfe deine Nachricht und tippe auf Senden.");
+        } else if (!voiceStatus.textContent || voiceStatus.textContent.includes("Ich höre zu")) {
+            setVoiceStatus("Keine Sprache erkannt. Tippe auf das Mikrofon und versuche es erneut.");
+        }
+
+    };
+
+    micButton.addEventListener("click", async () => {
+
+        if (isListening) {
+            speechRecognition.stop();
+            return;
+        }
+
+        if (isSending || isPreparingVoice) return;
+
+        // Speech recognition requires a secure context (HTTPS or localhost).
+        if (!window.isSecureContext) {
+            setVoiceStatus(
+                "Für den Mikrofonzugriff benötigst du eine sichere Verbindung (HTTPS oder localhost)."
+            );
+            return;
+        }
+
+        voiceInputPrefix = messageInput.value.trim();
+        setVoiceStatus("");
+
+        if (
+            typeof SpeechRecognition.available !== "function" ||
+            typeof SpeechRecognition.install !== "function"
+        ) {
+            setVoiceStatus(
+                "Dein Browser kann lokale Spracherkennung nutzen, aber die deutsche Sprachdatei muss separat installiert werden. Aktualisiere Chrome oder nutze einen Browser, der die Installation lokaler Sprachpakete unterstützt."
+            );
+            return;
+        }
+
+        isPreparingVoice = true;
+        micButton.disabled = true;
+
+        try {
+            const options = {
+                langs: ["de-DE"],
+                processLocally: true,
+                // Chat prompts are short voice commands; some devices don't
+                // provide the heavier dictation model for German.
+                quality: "command"
+            };
+
+            const availability = await SpeechRecognition.available(options);
+
+            if (availability === "unavailable") {
+                setVoiceStatus(
+                    "Lokale deutsche Spracherkennung wird von diesem Browser oder Gerät nicht angeboten. Bitte nutze die Texteingabe."
+                );
+                return;
+            }
+
+            if (availability !== "available") {
+                setVoiceStatus("Deutsches Offline-Sprachpaket wird eingerichtet …");
+
+                const installed = await SpeechRecognition.install(options);
+
+                if (!installed) {
+                    setVoiceStatus(
+                        "Das deutsche Offline-Sprachpaket konnte nicht installiert werden. Prüfe deine Verbindung und versuche es erneut."
+                    );
+                    return;
+                }
+
+                setVoiceStatus(
+                    "Deutsches Offline-Sprachpaket installiert. Tippe erneut auf das Mikrofon, um zu sprechen."
+                );
+                return;
+            }
+
+            speechRecognition.start();
+        } catch (error) {
+            console.warn("Could not start speech recognition:", error);
+            setVoiceStatus(
+                error.name === "NotAllowedError"
+                    ? "Der Browser blockiert die Installation lokaler Sprachpakete. Prüfe die Website- oder Browser-Einstellungen."
+                    : "Die lokale Spracheingabe konnte nicht gestartet werden. Bitte versuche es erneut."
+            );
+        } finally {
+            isPreparingVoice = false;
+            micButton.disabled = false;
+        }
+
+    });
+
+}
 
 
 // ==========================================
@@ -272,6 +498,53 @@ function addMessage(text, sender) {
 }
 
 
+// Reveal a complete reply over a short, bounded animation while preserving Markdown.
+function revealBotMessage(text) {
+
+    const prefersReducedMotion = window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReducedMotion || !text) {
+        return Promise.resolve(addMessage(text, "bot"));
+    }
+
+    const message = addMessage("", "bot");
+    const characters = Array.from(text);
+    const duration = Math.min(2800, Math.max(800, characters.length * 5));
+    const interval = 30;
+    const steps = Math.max(1, Math.ceil(duration / interval));
+    const charactersPerStep = Math.max(1, Math.ceil(characters.length / steps));
+
+    return new Promise(resolve => {
+
+        let visibleCharacters = 0;
+
+        const timer = setInterval(() => {
+
+            visibleCharacters = Math.min(
+                characters.length,
+                visibleCharacters + charactersPerStep
+            );
+
+            renderBotMessage(
+                message,
+                characters.slice(0, visibleCharacters).join("")
+            );
+
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+            if (visibleCharacters >= characters.length) {
+                clearInterval(timer);
+                resolve(message);
+            }
+
+        }, interval);
+
+    });
+
+}
+
+
 // ==========================================
 // 8. EXTRACT TEXT FROM N8N RESPONSE
 // ==========================================
@@ -419,7 +692,7 @@ function addProductCards(products) {
 
     heading.className = "product-recommendations-heading";
 
-    heading.textContent = "Anna's wine recommendations";
+    heading.textContent = "Weinempfehlungen";
 
     container.appendChild(heading);
 
@@ -567,38 +840,7 @@ function addProductCards(products) {
         );
 
 
-        // Product characteristic tags
-
-        const tags = [
-
-            product.wine_type,
-            product.vintage,
-            product.grape_varieties,
-            product.body,
-            product.sweetness
-
-        ].filter(Boolean);
-
-        if (tags.length > 0) {
-
-            const tagContainer = document.createElement("div");
-
-            tagContainer.className = "product-tags";
-
-            tags.forEach(tag => {
-
-                addText(
-                    tagContainer,
-                    "span",
-                    "product-tag",
-                    tag
-                );
-
-            });
-
-            card.appendChild(tagContainer);
-
-        }
+  
 
 
         // Availability indicator
@@ -816,9 +1058,18 @@ async function sendMessage(customMessage) {
     // Loading indicator
 
     const loadingMessage = addMessage(
-        "denke nach...",
+        "Einen Moment bitte, ich überlege",
         "bot"
     );
+    loadingMessage.classList.add("typing-indicator");
+    loadingMessage.appendChild(document.createTextNode(" "));
+
+    for (let index = 0; index < 3; index += 1) {
+        const dot = document.createElement("span");
+        dot.className = "typing-dot";
+        dot.setAttribute("aria-hidden", "true");
+        loadingMessage.appendChild(dot);
+    }
 
 
     sendButton.disabled = true;
@@ -861,7 +1112,7 @@ async function sendMessage(customMessage) {
 
         // Display Anna's answer
 
-        addMessage(reply, "bot");
+        await revealBotMessage(reply);
 
 
         // Extract structured product information
@@ -1058,6 +1309,8 @@ if (newChatButton) {
 
         if (isSending) return;
 
+        const currentChatState = document.body.dataset.chatState;
+
 
         // Create a completely new session
 
@@ -1094,9 +1347,12 @@ if (newChatButton) {
         }
 
 
-        // Return to compact view after starting a new chat.
+        // Keep the current chat size when starting a new conversation.
 
-        setChatState("compact", true);
+        setChatState(
+            currentChatState === "expanded" ? "expanded" : "compact",
+            true
+        );
 
 
         console.log("New chat started:", newSessionId);
@@ -1109,6 +1365,8 @@ if (newChatButton) {
 // ==========================================
 // 19. INITIALIZE CHAT INTERFACE
 // ==========================================
+
+initializeVoiceInput();
 
 // Start minimized as agreed.
 

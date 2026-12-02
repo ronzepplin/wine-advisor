@@ -1,0 +1,1585 @@
+
+/* ==========================================
+   GENUSS SCHWENDL - ANNA
+   Three-State Chat Interface
+   ========================================== */
+
+/* 1. COLOR SYSTEM */
+
+:root {
+    --forest: #222b1e;
+    --forest-light: #30392a;
+    --forest-medium: #3b4633;
+    --olive: #474b35;
+    --olive-light: #62684b;
+
+    --gold: #c4a65e;
+    --gold-light: #dfcc91;
+    --gold-dark: #9f8749;
+
+    --cream: #f2ead6;
+    --cream-light: #faf5e9;
+
+    --sage: #a1b096;
+    --sage-light: #c2ceb5;
+
+    --text: #f1ead7;
+    --text-muted: #c2c7b4;
+
+    --border: rgba(196, 166, 94, 0.28);
+    --success: #91b38b;
+    --danger: #c98576;
+
+    --shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+
+
+/* 2. GENERAL SETTINGS */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    overflow: hidden;
+}
+
+button {
+    cursor: pointer;
+    font-family: inherit;
+}
+
+
+/* 3. WEBSHOP BACKGROUND */
+
+.shop-background {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    overflow: hidden;
+    background: var(--forest);
+}
+
+.shop-background-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+}
+
+
+/* ==========================================
+   4. CHAT BACKDROP
+   ========================================== */
+
+.chat-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 30px;
+
+    background: rgba(12, 17, 12, 0.60);
+
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+
+    transition: background 0.25s ease;
+}
+
+
+/* ==========================================
+   5. MAIN CHAT WINDOW
+   ========================================== */
+
+.app-container {
+    display: flex;
+    flex-direction: column;
+
+    width: 100%;
+    max-width: 1200px;
+
+    height: 90vh;
+    max-height: 900px;
+    min-height: 500px;
+
+    margin: 0 auto;
+
+    background: var(--forest-light);
+
+    border: 1px solid rgba(196, 166, 94, 0.35);
+    border-radius: 22px;
+
+    overflow: hidden;
+
+    box-shadow:
+        0 25px 80px rgba(0, 0, 0, 0.50),
+        0 0 0 1px rgba(255, 255, 255, 0.025);
+
+    animation: chatAppear 0.3s ease-out;
+}
+
+@keyframes chatAppear {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.985);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+
+/* ==========================================
+   6. HEADER
+   ========================================== */
+
+.header {
+    flex-shrink: 0;
+
+    background: linear-gradient(
+        110deg,
+        #252f20,
+        #303b29
+    );
+
+    color: var(--cream);
+
+    padding: 17px 28px;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+
+    border-bottom: 1px solid var(--border);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    min-width: 0;
+}
+
+.brand-logo {
+    width: 78px;
+    height: 65px;
+    object-fit: contain;
+    display: block;
+    flex-shrink: 0;
+}
+
+.brand h1 {
+    font-size: 25px;
+    font-family: Georgia, "Times New Roman", serif;
+    color: var(--gold-light);
+    letter-spacing: 0.3px;
+}
+
+.brand p {
+    font-size: 13px;
+    margin-top: 5px;
+    color: var(--sage);
+}
+
+
+/* Header controls */
+
+.header-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.new-chat-button,
+.expand-chat-button,
+.minimize-chat-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.new-chat-button {
+    background: transparent;
+    border: 1px solid var(--gold);
+    color: var(--gold-light);
+    padding: 11px 18px;
+    border-radius: 25px;
+    font-size: 14px;
+}
+
+.new-chat-button:hover {
+    background: var(--gold);
+    color: var(--forest);
+}
+
+.expand-chat-button,
+.minimize-chat-button {
+    width: 38px;
+    height: 38px;
+
+    border-radius: 50%;
+    border: 1px solid rgba(196, 166, 94, 0.35);
+
+    background: #343d2c;
+    color: var(--gold-light);
+
+    font-size: 21px;
+}
+
+.expand-chat-button:hover,
+.minimize-chat-button:hover {
+    background: var(--gold);
+    color: var(--forest);
+}
+
+
+/* ==========================================
+   7. MAIN CHAT AREA
+   ========================================== */
+
+.chat-container {
+    display: flex;
+    flex-direction: column;
+
+    flex: 1;
+    min-height: 0;
+
+    width: 100%;
+    max-width: 100%;
+
+    padding: 25px 32px 15px;
+
+    background: transparent;
+    overflow: hidden;
+}
+
+
+/* ==========================================
+   8. WELCOME SECTION
+   ========================================== */
+
+.welcome-section {
+    flex-shrink: 0;
+
+    text-align: center;
+    max-width: 700px;
+
+    margin: auto auto 20px;
+}
+
+.avatar {
+    width: 210px;
+    height: 225px;
+
+    margin: 0 auto 18px;
+
+    background: #e9dfc9;
+
+    border: 1px solid rgba(196, 166, 94, 0.35);
+    border-radius: 22px;
+
+    overflow: hidden;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    box-shadow:
+        0 10px 30px rgba(0, 0, 0, 0.18),
+        0 0 0 5px rgba(196, 166, 94, 0.04);
+}
+
+.avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+
+    object-fit: contain;
+    object-position: center center;
+
+    animation: annaIdle 2s ease-in-out infinite;
+}
+
+@keyframes annaIdle {
+    0%, 100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-8px);
+    }
+}
+
+.avatar.speaking img {
+    animation: annaSpeaking 0.4s ease-in-out infinite alternate;
+}
+
+@keyframes annaSpeaking {
+    from {
+        transform: translateY(0) scale(1);
+    }
+
+    to {
+        transform: translateY(-3px) scale(1.02);
+    }
+}
+
+.welcome-section h2 {
+    color: var(--gold-light);
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 29px;
+    line-height: 1.35;
+    margin-bottom: 12px;
+}
+
+.welcome-section p {
+    font-size: 16px;
+    line-height: 1.7;
+    color: #D0D5C6;
+}
+
+.welcome-question {
+    margin-top: 16px;
+    font-weight: 600;
+    color: var(--gold) !important;
+}
+
+
+/* ==========================================
+   9. CONVERSATION MESSAGES
+   ========================================== */
+
+#messages,
+.messages {
+    display: flex;
+    flex-direction: column;
+
+    flex: 1;
+
+    width: 100%;
+    min-height: 0;
+    max-height: none;
+
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    padding: 5px 5px 12px 0;
+    margin: 0;
+
+    background: transparent;
+
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+
+    scroll-behavior: smooth;
+
+    scrollbar-width: thin;
+    scrollbar-color: var(--olive-light) transparent;
+}
+
+#messages::-webkit-scrollbar {
+    width: 7px;
+}
+
+#messages::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+#messages::-webkit-scrollbar-thumb {
+    background: var(--olive-light);
+    border-radius: 10px;
+}
+
+#messages::-webkit-scrollbar-thumb:hover {
+    background: var(--gold-dark);
+}
+
+
+/* Message bubbles */
+
+.message {
+    display: block;
+
+    width: fit-content;
+    max-width: 92%;
+    min-width: 0;
+
+    padding: 15px 19px;
+    margin-bottom: 15px;
+
+    border-radius: 18px;
+
+    font-size: 17px;
+    line-height: 1.8;
+
+    color: #F5F5F0;
+
+    overflow-wrap: anywhere;
+    word-wrap: break-word;
+
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.user-message {
+    margin-left: auto;
+    margin-right: 0;
+
+    background: #6d6545;
+    color: #FFFFFF;
+
+    border: 1px solid rgba(223, 204, 145, 0.2);
+    border-bottom-right-radius: 5px;
+}
+
+.bot-message {
+    margin-left: 0;
+    margin-right: auto;
+
+    background: #3b4633;
+    color: #F5F5F0;
+
+    border: 1px solid rgba(161, 176, 150, 0.15);
+    border-bottom-left-radius: 5px;
+}
+
+.bot-message.markdown-content {
+    min-width: 120px;
+}
+
+
+/* ==========================================
+   10. MARKDOWN FORMATTING
+   ========================================== */
+
+.markdown-content {
+    line-height: 1.8;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: #F5F5F0;
+}
+
+.markdown-content p {
+    margin: 0 0 12px;
+}
+
+.markdown-content p:last-child {
+    margin-bottom: 0;
+}
+
+.markdown-content strong {
+    color: #E3CC91;
+    font-weight: 700;
+}
+
+.markdown-content h1,
+.markdown-content h2,
+.markdown-content h3 {
+    color: var(--gold-light);
+    font-family: Georgia, "Times New Roman", serif;
+    margin: 16px 0 9px;
+}
+
+.markdown-content h1 {
+    font-size: 25px;
+}
+
+.markdown-content h2 {
+    font-size: 22px;
+}
+
+.markdown-content h3 {
+    font-size: 19px;
+}
+
+.markdown-content ul,
+.markdown-content ol {
+    margin: 9px 0 15px;
+    padding-left: 24px;
+}
+
+.markdown-content li {
+    margin-bottom: 7px;
+}
+
+.markdown-content a {
+    color: var(--gold-light);
+    text-decoration: underline;
+}
+
+.markdown-content a:hover {
+    color: var(--gold);
+}
+
+.markdown-content hr {
+    border: 0;
+    border-top: 1px solid var(--border);
+    margin: 16px 0;
+}
+
+.markdown-content code {
+    background: #252d21;
+    color: var(--gold-light);
+    padding: 3px 6px;
+    border-radius: 5px;
+    font-size: 13px;
+}
+
+.markdown-content table {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    margin: 12px 0;
+    font-size: 13px;
+}
+
+.markdown-content th,
+.markdown-content td {
+    border: 1px solid var(--border);
+    padding: 9px;
+    text-align: left;
+}
+
+.markdown-content th {
+    background: #454c36;
+    color: var(--gold-light);
+}
+
+.markdown-content td {
+    color: var(--cream);
+    background: #30392a;
+}
+
+
+/* ==========================================
+   11. PRODUCT RECOMMENDATIONS
+   ========================================== */
+
+.product-recommendations {
+    display: block;
+
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+
+    flex-shrink: 0;
+
+    margin: 18px 0 25px;
+
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.product-recommendations-heading {
+    color: #E3CC91;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 23px;
+    margin-bottom: 15px;
+}
+
+.product-card {
+    display: block;
+
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+
+    background: linear-gradient(
+        135deg,
+        #343d2c,
+        #2b3426
+    );
+
+    border: 1px solid rgba(196, 166, 94, 0.25);
+    border-left: 4px solid var(--gold-dark);
+
+    border-radius: 15px;
+
+    padding: 20px 22px;
+    margin-bottom: 14px;
+
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
+
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.product-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(196, 166, 94, 0.45);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.2);
+}
+
+.product-name {
+    color: #E3CC91;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 22px;
+    margin-bottom: 6px;
+}
+
+.product-price {
+    color: var(--gold);
+    font-size: 26px;
+    font-weight: 700;
+    margin-bottom: 5px;
+}
+
+.product-origin {
+    color: var(--sage);
+    font-size: 13px;
+    margin-bottom: 12px;
+}
+
+.product-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 12px;
+}
+
+.product-tag {
+    background: rgba(196, 166, 94, 0.12);
+    color: var(--gold-light);
+
+    border: 1px solid rgba(196, 166, 94, 0.25);
+    border-radius: 20px;
+
+    padding: 6px 11px;
+
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.product-detail {
+    color: #E2E5DA;
+    font-size: 16px;
+    line-height: 1.75;
+    margin-bottom: 6px;
+    overflow-wrap: anywhere;
+}
+
+.product-detail strong {
+    color: var(--gold-light);
+}
+
+.availability-badge {
+    display: inline-block;
+
+    background: rgba(196, 166, 94, 0.12);
+    color: var(--cream);
+
+    border: 1px solid var(--border);
+
+    padding: 6px 12px;
+    border-radius: 20px;
+
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 13px;
+}
+
+.availability-badge.available {
+    background: rgba(110, 151, 102, 0.15);
+    color: #b5d1a8;
+    border-color: rgba(145, 179, 139, 0.3);
+}
+
+.availability-badge.unavailable {
+    background: rgba(166, 79, 69, 0.15);
+    color: #dfaaa0;
+    border-color: rgba(201, 133, 118, 0.3);
+}
+
+.ask-wine-button {
+    display: inline-block;
+
+    margin-top: 13px;
+    padding: 11px 18px;
+
+    background: var(--gold);
+    color: var(--forest);
+
+    border: 1px solid var(--gold);
+    border-radius: 25px;
+
+    font-size: 13px;
+    font-weight: 700;
+
+    transition:
+        background 0.2s ease,
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.ask-wine-button:hover {
+    background: var(--gold-light);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(196, 166, 94, 0.15);
+}
+
+.ask-wine-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+
+/* ==========================================
+   12. SUGGESTED QUESTIONS
+   ========================================== */
+
+.suggestions {
+    flex-shrink: 0;
+
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+
+    gap: 10px;
+    margin: 12px 0 18px;
+}
+
+.suggestion {
+    background: #343d2c;
+
+    border: 1px solid rgba(196, 166, 94, 0.32);
+    color: var(--cream);
+
+    padding: 11px 16px;
+    border-radius: 25px;
+
+    font-size: 15px;
+
+    transition: all 0.2s ease;
+}
+
+.suggestion:hover {
+    background: var(--gold);
+    color: var(--forest);
+    border-color: var(--gold);
+    transform: translateY(-1px);
+}
+
+
+/* ==========================================
+   13. MESSAGE INPUT
+   ========================================== */
+
+.input-area {
+    flex-shrink: 0;
+
+    display: flex;
+    gap: 10px;
+    align-items: center;
+
+    width: 100%;
+
+    padding-top: 12px;
+    border-top: 1px solid rgba(196, 166, 94, 0.12);
+}
+
+.input-area input {
+    flex: 1;
+    min-width: 0;
+
+    padding: 16px 19px;
+
+    background: #252e21;
+
+    border: 1px solid rgba(196, 166, 94, 0.28);
+    border-radius: 30px;
+
+    color: var(--cream);
+    font-size: 16px;
+
+    outline: none;
+
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        background 0.2s ease;
+}
+
+.input-area input::placeholder {
+    color: #9ca38f;
+    opacity: 1;
+}
+
+.input-area input:focus {
+    background: #293325;
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(196, 166, 94, 0.08);
+}
+
+.mic-button {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+
+    border-radius: 50%;
+    border: 1px solid rgba(196, 166, 94, 0.3);
+
+    background: #343d2c;
+    color: var(--gold-light);
+
+    font-size: 20px;
+    transition: all 0.2s ease;
+}
+
+.mic-button:hover {
+    background: var(--olive);
+    border-color: var(--gold);
+    transform: translateY(-1px);
+}
+
+/* ==========================================
+   VOICE INPUT
+   ========================================== */
+
+/* Microphone active / listening state */
+
+.mic-button.is-listening {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #ffffff;
+    animation: micPulse 1.2s ease-in-out infinite;
+}
+
+.mic-button.is-listening:hover {
+    background: #b66f63;
+    border-color: #b66f63;
+}
+
+@keyframes micPulse {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(201, 133, 118, 0.4);
+    }
+
+    50% {
+        box-shadow: 0 0 0 7px rgba(201, 133, 118, 0);
+    }
+}
+
+/* Voice recognition status message */
+
+.voice-status {
+    flex-shrink: 0;
+    margin-top: 8px;
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--gold-light);
+}
+
+.voice-status[hidden] {
+    display: none;
+}
+
+/* Compact chat */
+
+body[data-chat-state="compact"] .voice-status {
+    font-size: 11px;
+    margin-top: 5px;
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+    .voice-status {
+        font-size: 11px;
+    }
+}
+
+
+
+
+
+.send-button {
+    flex-shrink: 0;
+
+    background: var(--gold);
+    color: var(--forest);
+
+    border: 1px solid var(--gold);
+    padding: 15px 25px;
+    border-radius: 30px;
+
+    font-size: 15px;
+    font-weight: 700;
+
+    transition: all 0.2s ease;
+}
+
+.send-button:hover {
+    background: var(--gold-light);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 15px rgba(196, 166, 94, 0.15);
+}
+
+.send-button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+}
+
+
+/* ==========================================
+   14. FOOTER
+   ========================================== */
+
+.footer-note {
+    flex-shrink: 0;
+    text-align: center;
+    margin-top: 10px;
+    color: #A8B19A;
+    font-size: 12px;
+    letter-spacing: 0.2px;
+}
+
+
+/* ==========================================
+   15. MINIMIZED ANNA LAUNCHER
+   ========================================== */
+
+.anna-launcher {
+    position: fixed;
+    z-index: 20;
+
+    right: 28px;
+    bottom: 28px;
+
+    display: flex;
+    align-items: center;
+    gap: 11px;
+
+    padding: 9px 18px 9px 9px;
+
+    background: var(--forest-light);
+    color: var(--gold-light);
+
+    border: 1px solid rgba(196, 166, 94, 0.65);
+    border-radius: 50px;
+
+    box-shadow:
+        0 8px 30px rgba(0, 0, 0, 0.35),
+        0 0 0 3px rgba(196, 166, 94, 0.08);
+
+    transition:
+        transform 0.2s ease,
+        background 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.anna-launcher:hover {
+    background: #3b4633;
+    transform: translateY(-3px);
+
+    box-shadow:
+        0 12px 35px rgba(0, 0, 0, 0.4),
+        0 0 0 4px rgba(196, 166, 94, 0.12);
+}
+
+.launcher-avatar {
+    width: 54px;
+    height: 54px;
+
+    object-fit: cover;
+    object-position: center;
+
+    border-radius: 50%;
+    border: 2px solid var(--gold);
+
+    background: #e9dfc9;
+}
+
+.launcher-label {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.launcher-status {
+    width: 9px;
+    height: 9px;
+
+    border-radius: 50%;
+
+    background: var(--success);
+
+    box-shadow: 0 0 8px rgba(145, 179, 139, 0.7);
+}
+
+
+/* ==========================================
+   16. MINIMIZED STATE
+   ========================================== */
+
+body[data-chat-state="minimized"] .chat-backdrop {
+    display: none;
+}
+
+body[data-chat-state="minimized"] .anna-launcher {
+    display: flex;
+}
+
+
+/* ==========================================
+   17. COMPACT CHAT STATE
+   ========================================== */
+
+body[data-chat-state="compact"] .chat-backdrop {
+    display: flex;
+
+    justify-content: flex-end;
+    align-items: flex-end;
+
+    padding: 24px;
+
+    background: transparent;
+
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+
+    pointer-events: none;
+}
+
+body[data-chat-state="compact"] .app-container {
+    pointer-events: auto;
+
+    width: 400px;
+    max-width: calc(100vw - 48px);
+
+    height: 580px;
+    max-height: calc(100vh - 48px);
+    min-height: 350px;
+
+    margin: 0;
+
+    border-radius: 18px;
+
+    box-shadow: 0 15px 55px rgba(0, 0, 0, 0.45);
+
+    animation: compactAppear 0.25s ease-out;
+}
+
+@keyframes compactAppear {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+body[data-chat-state="compact"] .header {
+    padding: 12px 14px;
+    gap: 8px;
+}
+
+body[data-chat-state="compact"] .brand {
+    gap: 9px;
+}
+
+body[data-chat-state="compact"] .brand-logo {
+    width: 46px;
+    height: 43px;
+}
+
+body[data-chat-state="compact"] .brand h1 {
+    font-size: 17px;
+}
+
+body[data-chat-state="compact"] .brand p {
+    font-size: 10px;
+}
+
+body[data-chat-state="compact"] .header-controls {
+    gap: 5px;
+}
+
+body[data-chat-state="compact"] .new-chat-button {
+    display: none;
+}
+
+body[data-chat-state="compact"] .expand-chat-button,
+body[data-chat-state="compact"] .minimize-chat-button {
+    width: 32px;
+    height: 32px;
+    font-size: 18px;
+}
+
+body[data-chat-state="compact"] .chat-container {
+    padding: 15px 14px 10px;
+}
+
+body[data-chat-state="compact"] .welcome-section {
+    margin: 10px auto 15px;
+}
+
+body[data-chat-state="compact"] .avatar {
+    width: 100px;
+    height: 108px;
+    border-radius: 14px;
+    margin-bottom: 12px;
+}
+
+body[data-chat-state="compact"] .welcome-section h2 {
+    font-size: 19px;
+    line-height: 1.35;
+    margin-bottom: 8px;
+}
+
+body[data-chat-state="compact"] .welcome-section p {
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+body[data-chat-state="compact"] .welcome-question {
+    margin-top: 9px;
+}
+
+body[data-chat-state="compact"] .message {
+    max-width: 96%;
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 1.6;
+    margin-bottom: 10px;
+}
+
+body[data-chat-state="compact"] .markdown-content h1 {
+    font-size: 19px;
+}
+
+body[data-chat-state="compact"] .markdown-content h2 {
+    font-size: 17px;
+}
+
+body[data-chat-state="compact"] .markdown-content h3 {
+    font-size: 15px;
+}
+
+body[data-chat-state="compact"] .product-recommendations {
+    margin: 10px 0 15px;
+}
+
+body[data-chat-state="compact"] .product-recommendations-heading {
+    font-size: 17px;
+}
+
+body[data-chat-state="compact"] .product-card {
+    padding: 13px;
+    margin-bottom: 10px;
+}
+
+body[data-chat-state="compact"] .product-name {
+    font-size: 17px;
+}
+
+body[data-chat-state="compact"] .product-price {
+    font-size: 21px;
+}
+
+body[data-chat-state="compact"] .product-detail {
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+body[data-chat-state="compact"] .suggestions {
+    display: none;
+}
+
+body[data-chat-state="compact"] .input-area {
+    gap: 6px;
+    padding-top: 9px;
+}
+
+body[data-chat-state="compact"] .input-area input {
+    padding: 12px 13px;
+    font-size: 13px;
+}
+
+body[data-chat-state="compact"] .mic-button {
+    width: 38px;
+    height: 38px;
+    font-size: 16px;
+}
+
+body[data-chat-state="compact"] .send-button {
+    padding: 12px 14px;
+    font-size: 12px;
+}
+
+body[data-chat-state="compact"] .footer-note {
+    font-size: 10px;
+    margin-top: 7px;
+}
+
+body[data-chat-state="compact"] .anna-launcher {
+    display: none;
+}
+
+
+/* ==========================================
+   18. EXPANDED STATE
+   ========================================== */
+
+body[data-chat-state="expanded"] .chat-backdrop {
+    display: flex;
+
+    justify-content: center;
+    align-items: center;
+
+    padding: 30px;
+
+    background: rgba(12, 17, 12, 0.60);
+
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+}
+
+body[data-chat-state="expanded"] .app-container {
+    width: 100%;
+    max-width: 1200px;
+
+    height: 90vh;
+    max-height: 900px;
+    min-height: 500px;
+
+    border-radius: 22px;
+}
+
+body[data-chat-state="expanded"] .anna-launcher {
+    display: none;
+}
+
+
+/* ==========================================
+   19. TABLET RESPONSIVENESS
+   ========================================== */
+
+@media (max-width: 900px) {
+
+    body[data-chat-state="expanded"] .chat-backdrop {
+        padding: 18px;
+    }
+
+    body[data-chat-state="expanded"] .app-container {
+        height: 92vh;
+    }
+
+    body[data-chat-state="expanded"] .chat-container {
+        padding: 22px;
+    }
+
+    body[data-chat-state="expanded"] .avatar {
+        width: 175px;
+        height: 190px;
+    }
+
+    body[data-chat-state="expanded"] .welcome-section h2 {
+        font-size: 26px;
+    }
+}
+
+
+/* ==========================================
+   20. MOBILE RESPONSIVENESS
+   ========================================== */
+
+@media (max-width: 600px) {
+
+    .anna-launcher {
+        right: 16px;
+        bottom: 16px;
+        padding: 7px 14px 7px 7px;
+    }
+
+    .launcher-avatar {
+        width: 46px;
+        height: 46px;
+    }
+
+    .launcher-label {
+        font-size: 15px;
+    }
+
+    /* Compact mode becomes a large mobile panel */
+
+    body[data-chat-state="compact"] .chat-backdrop {
+        padding: 0;
+        background: transparent;
+    }
+
+    body[data-chat-state="compact"] .app-container {
+        width: 100%;
+        max-width: 100%;
+
+        height: min(680px, 85vh);
+        max-height: 85vh;
+        min-height: 350px;
+
+        border-radius: 18px 18px 0 0;
+    }
+
+    /* Expanded mode becomes full-screen */
+
+    body[data-chat-state="expanded"] .chat-backdrop {
+        padding: 0;
+        background: rgba(12, 17, 12, 0.75);
+        backdrop-filter: none;
+    }
+
+    body[data-chat-state="expanded"] .app-container {
+        width: 100%;
+        height: 100%;
+        max-height: 100%;
+        min-height: 0;
+
+        border-radius: 0;
+        border: none;
+    }
+
+    /* Shared mobile header */
+
+    .header {
+        padding: 13px 14px;
+        gap: 8px;
+    }
+
+    .brand {
+        gap: 9px;
+    }
+
+    .brand-logo {
+        width: 45px;
+        height: 43px;
+    }
+
+    .brand h1 {
+        font-size: 18px;
+    }
+
+    .brand p {
+        font-size: 10px;
+    }
+
+    .new-chat-button {
+        padding: 8px 10px;
+        font-size: 11px;
+    }
+
+    .expand-chat-button,
+    .minimize-chat-button {
+        width: 32px;
+        height: 32px;
+    }
+
+    .chat-container {
+        padding: 16px 13px 10px;
+    }
+
+    .welcome-section {
+        margin: auto auto 15px;
+    }
+
+    .welcome-section h2 {
+        font-size: 22px;
+    }
+
+    .welcome-section p {
+        font-size: 14px;
+    }
+
+    .avatar {
+        width: 155px;
+        height: 170px;
+        margin-bottom: 16px;
+    }
+
+    .message {
+        max-width: 96%;
+        padding: 12px 14px;
+        font-size: 14px;
+        line-height: 1.7;
+    }
+
+    .suggestions {
+        gap: 7px;
+        margin: 8px 0 12px;
+    }
+
+    .suggestion {
+        padding: 9px 11px;
+        font-size: 12px;
+    }
+
+    .input-area {
+        gap: 6px;
+        padding-top: 9px;
+    }
+
+    .input-area input {
+        padding: 13px 14px;
+        font-size: 13px;
+    }
+
+    .send-button {
+        padding: 13px 15px;
+        font-size: 12px;
+    }
+
+    .mic-button {
+        width: 40px;
+        height: 40px;
+        font-size: 17px;
+    }
+
+    .product-card {
+        padding: 15px;
+    }
+
+    .product-name {
+        font-size: 18px;
+    }
+
+    .product-price {
+        font-size: 21px;
+    }
+
+    .product-detail {
+        font-size: 13px;
+    }
+
+    .ask-wine-button {
+        width: 100%;
+    }
+
+    .footer-note {
+        font-size: 11px;
+    }
+}
+
+
+/* ==========================================
+   21. SMALL MOBILE SCREENS
+   ========================================== */
+
+@media (max-width: 380px) {
+
+    .header {
+        padding: 11px 10px;
+    }
+
+    .brand-logo {
+        width: 40px;
+        height: 40px;
+    }
+
+    .brand h1 {
+        font-size: 16px;
+    }
+
+    .brand p {
+        font-size: 9px;
+    }
+
+    .new-chat-button {
+        padding: 8px;
+        font-size: 10px;
+    }
+
+    .chat-container {
+        padding: 13px 10px 8px;
+    }
+
+    .avatar {
+        width: 135px;
+        height: 150px;
+    }
+
+    .welcome-section h2 {
+        font-size: 20px;
+    }
+
+    .suggestion {
+        padding: 8px 9px;
+        font-size: 11px;
+    }
+
+    .mic-button {
+        width: 36px;
+        height: 36px;
+    }
+
+    .send-button {
+        padding: 12px;
+    }
+}
+
+
+/* ==========================================
+   22. ACCESSIBILITY
+   ========================================== */
+
+button:focus-visible,
+input:focus-visible {
+    outline: 2px solid var(--gold-light);
+    outline-offset: 3px;
+}
+
+.input-area input:focus-visible {
+    outline: none;
+}
+
+
+/* ==========================================
+   23. REDUCED MOTION
+   ========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+
+/* ==========================================
+   END OF GENUSS SCHWENDL STYLESHEET
+   ========================================== */
